@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Scanner</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif; color: #fff; margin: 0; padding: 0; min-height: 100vh;
+            background-color: #0a0b10;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(247, 147, 26, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(46, 204, 113, 0.05), transparent 25%),
+                linear-gradient(90deg, transparent 50%, rgba(255, 255, 255, 0.02) 50%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 50%, transparent 50%);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            backdrop-filter: blur(5px);
+        }
+        .app-container {
+            max-width: 500px; margin: 0 auto; padding: 20px; background: rgba(18, 18, 18, 0.7);
+            border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-height: 100vh;
+            border-left: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05);
+        }
+        .header-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .candles-icon { width: 32px; height: 32px; }
+        h1 { color: #f7931a; margin: 0; font-size: 28px; }
+
+        .controls { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        select { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; font-size: 14px; cursor: pointer; outline: none; }
+        .btn { width: 100%; background-color: #f7931a; color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-bottom: 15px; }
+        .btn:hover { background-color: #d97b11; }
+        
+        .auto-toggle { 
+            display: flex; align-items: center; justify-content: space-between; 
+            background: rgba(30,30,30,0.8); padding: 10px 15px; border-radius: 8px; margin-bottom: 20px; 
+            border: 1px solid #333;
+        }
+        .auto-toggle span { font-size: 14px; color: #ccc; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #555; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #2ecc71; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .tabs { display: flex; justify-content: space-around; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .tab { cursor: pointer; padding: 10px; color: #888; font-weight: bold; transition: 0.3s; }
+        .tab.active { color: #f7931a; border-bottom: 2px solid #f7931a; }
+        .content { display: none; }
+        .content.active { display: block; }
+        
+        .signal-card { 
+            background-color: rgba(30, 30, 30, 0.9); padding: 15px; border-radius: 10px; margin-bottom: 10px; 
+            border-left: 5px solid #f7931a; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3); backdrop-filter: blur(10px);
+        }
+        .signal-card.SHORT { border-left-color: #e74c3c; }
+        .signal-card.LONG { border-left-color: #2ecc71; }
+        
+        .signal-info h3 { margin: 0 0 5px 0; font-size: 18px; }
+        .signal-info p { margin: 0; color: #aaa; font-size: 12px; font-weight: bold; letter-spacing: 1px;}
+        
+        .signal-price { font-size: 18px; font-weight: bold; text-align: right; font-family: monospace; }
+        .signal-price span { display: block; font-size: 12px; font-weight: normal; font-family: 'Segoe UI', sans-serif; margin-top: 4px; }
+        
+        .loader { text-align: center; color: #f7931a; display: none; margin-top: 20px; font-weight: bold; }
+        .last-updated { text-align: center; font-size: 12px; color: #666; margin-top: 30px; }
+        input[type="text"] { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #333; background: rgba(30,30,30,0.8); color: white; box-sizing: border-box; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-wrap">
+        <svg class="candles-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="9" width="4" height="8" rx="1" fill="#2ecc71"/>
+            <line x1="6" y1="4" x2="6" y2="9" stroke="#2ecc71" stroke-width="2"/>
+            <line x1="6" y1="17" x2="6" y2="20" stroke="#2ecc71" stroke-width="2"/>
+            <rect x="10" y="5" width="4" height="10" rx="1" fill="#e74c3c"/>
+            <line x1="12" y1="3" x2="12" y2="5" stroke="#e74c3c" stroke-width="2"/>
+            <line x1="12" y1="15" x2="12" y2="18" stroke="#e74c3c" stroke-width="2"/>
+            <rect x="16" y="12" width="4" height="6" rx="1" fill="#2ecc71"/>
+            <line x1="18" y1="7" x2="18" y2="12" stroke="#2ecc71" stroke-width="2"/>
+            <line x1="18" y1="18" x2="18" y2="22" stroke="#2ecc71" stroke-width="2"/>
+        </svg>
+        <h1>Crypto Scanner</h1>
+    </div>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('scanner', this)">Сканер</div>
+        <div class="tab" onclick="switchTab('telegram', this)">Telegram</div>
+    </div>
+
+    <div id="scanner" class="content active">
+        <div class="controls">
+            <select id="timeframe" onchange="if(autoScanInterval) startScan()">
+                <option value="15m">15 минут</option>
+                <option value="1h" selected>1 час</option>
+                <option value="4h">4 часа</option>
+            </select>
+            <select id="filter24h" onchange="if(autoScanInterval) startScan()">
+                <option value="all">Топ-15 движений</option>
+                <option value="up">🚀 Топ-15 роста</option>
+                <option value="down">📉 Топ-15 падения</option>
+            </select>
+        </div>
+        <button class="btn" onclick="startScan()">Сканировать</button>
+
+        <div class="auto-toggle">
+            <span>🔄 Авто-обновление (30 сек)</span>
+            <label class="switch">
+                <input type="checkbox" id="autoMode" onchange="toggleAutoMode()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div id="loader" class="loader">⏳ Ищем лучшие точки входа...</div>
+        <div id="results"></div>
+        
+        <div class="last-updated" id="lastUpdated"></div>
+    </div>
+
+    <div id="telegram" class="content">
+        <p style="color: #aaa; margin-bottom: 15px;">Привяжите Telegram для получения уведомлений.</p>
+        <input type="text" placeholder="Введите ваш Telegram ID" id="tgId">
+        <button class="btn" onclick="saveTelegram()">Сохранить</button>
+        <p id="tgStatus" style="color: #2ecc71; margin-top: 15px; text-align: center; font-weight: bold;"></p>
+    </div>
+</div>
+
+<script>
+    let autoScanInterval = null;
+
+    function switchTab(tabId, element) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+    }
+
+    async function startScan(isAuto = false) {
+        const loader = document.getElementById('loader');
+        const results = document.getElementById('results');
+        const interval = document.getElementById('timeframe').value;
+        const filter24h = document.getElementById('filter24h').value;
+        
+        if (!isAuto) {
+            loader.style.display = 'block';
+            results.innerHTML = '';
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 25000); 
+
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/api/scan?interval=${interval}&filter_24h=${filter24h}`, {
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            
+            const data = await response.json();
+            if (!isAuto) loader.style.display = 'none';
+
+            const now = new Date();
+            document.getElementById('lastUpdated').innerText = `Последнее обновление: ${now.toLocaleTimeString()}`;
+
+            if (data.signals.length === 0) {
+                results.innerHTML = '<p style="text-align:center; color:#aaa; margin-top:20px;">Сейчас нет подходящих сигналов. Ждем пробоев!</p>';
+                return;
+            }
+
+            results.innerHTML = '';
+            data.signals.forEach(sig => {
+                const card = document.createElement('div');
+                card.className = `signal-card ${sig.direction}`;
+                const timeStr = sig.time.split(' ')[1] || sig.time; 
+                
+                const changeColor = sig.change_24h > 0 ? '#2ecc71' : '#e74c3c';
+                const changeSign = sig.change_24h > 0 ? '+' : '';
+
+                card.innerHTML = `
+                    <div class="signal-info">
+                        <h3>${sig.symbol}</h3>
+                        <p>${sig.direction} | ${sig.strength}</p>
+                    </div>
+                    <div class="signal-price">
+                        ${sig.price} USDT
+                        <span style="color: ${changeColor};">24ч: ${changeSign}${sig.change_24h}%</span>
+                        <span style="color: #666; font-size: 10px;">${timeStr}</span>
+                    </div>
+                `;
+                results.appendChild(card);
+            });
+
+        } catch (error) {
+            clearTimeout(timeoutId);
+            if (!isAuto) {
+                loader.style.display = 'none';
+                results.innerHTML = '<p style="color:#e74c3c; text-align:center; margin-top:20px;">Ошибка: Сервер не отвечает.</p>';
+            }
+        }
+    }
+
+    function toggleAutoMode() {
+        const isChecked = document.getElementById('autoMode').checked;
+        if (isChecked) {
+            startScan(true); 
+            autoScanInterval = setInterval(() => { startScan(true); }, 30000); 
+        } else {
+            clearInterval(autoScanInterval);
+            autoScanInterval = null;
+        }
+    }
+
+    function saveTelegram() {
+        const id = document.getElementById('tgId').value;
+        if(id) {
+            localStorage.setItem('telegram_id', id);
+            document.getElementById('tgStatus').innerText = "✅ Telegram успешно привязан!";
+        }
+    }
+</script>
+</body>
+</html>

@@ -150,10 +150,11 @@
         }
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 25000); 
+        // Увеличили время ожидания до 2 минут (120000 мс), чтобы сервер успел проснуться
+        const timeoutId = setTimeout(() => controller.abort(), 120000); 
 
         try {
-            const response = await fetch(`http://127.0.0.1:8000/api/scan?interval=${interval}&filter_24h=${filter24h}`, {
+            const response = await fetch(`https://crypto-scanner-2hfm.onrender.com/api/scan?interval=${interval}&filter_24h=${filter24h}`, {
                 signal: controller.signal
             });
             clearTimeout(timeoutId);
@@ -196,7 +197,7 @@
             clearTimeout(timeoutId);
             if (!isAuto) {
                 loader.style.display = 'none';
-                results.innerHTML = '<p style="color:#e74c3c; text-align:center; margin-top:20px;">Ошибка: Сервер не отвечает.</p>';
+                results.innerHTML = '<p style="color:#e74c3c; text-align:center; margin-top:20px;">Ошибка: Сервер не отвечает. Возможно, он просыпается. Попробуйте через минуту.</p>';
             }
         }
     }

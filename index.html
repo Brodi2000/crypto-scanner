@@ -10,23 +10,19 @@
             background-color: #0a0b10;
             background-image: 
                 radial-gradient(circle at 15% 50%, rgba(247, 147, 26, 0.08), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(46, 204, 113, 0.05), transparent 25%),
-                linear-gradient(90deg, transparent 50%, rgba(255, 255, 255, 0.02) 50%),
-                linear-gradient(rgba(255, 255, 255, 0.02) 50%, transparent 50%);
-            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-            backdrop-filter: blur(5px);
+                radial-gradient(circle at 85% 30%, rgba(46, 204, 113, 0.05), transparent 25%);
+            background-size: 100% 100%, 100% 100%;
         }
         .app-container {
-            max-width: 500px; margin: 0 auto; padding: 20px; background: rgba(18, 18, 18, 0.7);
+            max-width: 600px; margin: 0 auto; padding: 20px; background: rgba(18, 18, 18, 0.8);
             border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-height: 100vh;
-            border-left: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05);
         }
         .header-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; }
         .candles-icon { width: 32px; height: 32px; }
         h1 { color: #f7931a; margin: 0; font-size: 28px; }
 
         .controls { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-        select { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; font-size: 14px; cursor: pointer; outline: none; }
+        select { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; font-size: 14px; cursor: pointer; outline: none;}
         .btn { width: 100%; background-color: #f7931a; color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-bottom: 15px; }
         .btn:hover { background-color: #d97b11; }
         
@@ -43,16 +39,10 @@
         input:checked + .slider { background-color: #2ecc71; }
         input:checked + .slider:before { transform: translateX(20px); }
 
-        .tabs { display: flex; justify-content: space-around; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
-        .tab { cursor: pointer; padding: 10px; color: #888; font-weight: bold; transition: 0.3s; }
-        .tab.active { color: #f7931a; border-bottom: 2px solid #f7931a; }
-        .content { display: none; }
-        .content.active { display: block; }
-        
         .signal-card { 
             background-color: rgba(30, 30, 30, 0.9); padding: 15px; border-radius: 10px; margin-bottom: 10px; 
             border-left: 5px solid #f7931a; display: flex; justify-content: space-between; align-items: flex-start;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3); backdrop-filter: blur(10px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
         .signal-card.SHORT { border-left-color: #e74c3c; }
         .signal-card.LONG { border-left-color: #2ecc71; }
@@ -63,9 +53,17 @@
         .signal-price { font-size: 18px; font-weight: bold; text-align: right; font-family: monospace; white-space: nowrap;}
         .signal-price span { display: block; font-size: 12px; font-weight: normal; font-family: 'Segoe UI', sans-serif; margin-top: 4px; }
         
-        .loader { text-align: center; color: #f7931a; display: none; margin-top: 20px; font-weight: bold; }
+        /* Квадратик для радара монет */
+        .scanned-box { 
+            border: 2px solid #2ecc71; border-radius: 10px; padding: 15px; margin-top: 20px; 
+            background: rgba(46, 204, 113, 0.05);
+        }
+        .scanned-box h3 { margin: 0 0 10px 0; color: #2ecc71; font-size: 16px; }
+        .scanned-list { display: flex; flex-direction: column; gap: 8px; }
+        .scanned-row { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 10px; border-radius: 6px; font-size: 14px; }
+        
+        .loader { text-align: center; color: #f7931a; display: none; margin: 15px 0; font-weight: bold; }
         .last-updated { text-align: center; font-size: 12px; color: #666; margin-top: 30px; }
-        input[type="text"] { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #333; background: rgba(30,30,30,0.8); color: white; box-sizing: border-box; font-size: 16px; }
     </style>
 </head>
 <body>
@@ -86,22 +84,15 @@
         <h1>Crypto Scanner</h1>
     </div>
     
-    <div class="tabs">
-        <div class="tab active" onclick="switchTab('scanner', this)">Сканер</div>
-        <div class="tab" onclick="switchTab('telegram', this)">Telegram</div>
-    </div>
-
     <div id="scanner" class="content active">
         <div class="controls">
-            <select id="timeframe" onchange="if(autoScanInterval) startScan()">
+            <select id="timeframe">
                 <option value="15m">15 минут</option>
                 <option value="1h" selected>1 час</option>
                 <option value="4h">4 часа</option>
             </select>
-            <select id="filter24h" onchange="if(autoScanInterval) startScan()">
+            <select id="filter24h">
                 <option value="all">Топ-40 движений</option>
-                <option value="up">🚀 Топ-40 роста</option>
-                <option value="down">📉 Топ-40 падения</option>
             </select>
         </div>
         <button class="btn" onclick="startScan()">Сканировать</button>
@@ -117,43 +108,38 @@
         <div id="loader" class="loader">⏳ Ищем лучшие точки входа...</div>
         <div id="results"></div>
         
+        <!-- Радар монет -->
+        <div id="scannedBox" class="scanned-box" style="display:none;">
+            <h3>📡 Радар рынка (Топ волатильности 24ч):</h3>
+            <div id="scannedList" class="scanned-list"></div>
+        </div>
+        
         <div class="last-updated" id="lastUpdated"></div>
-    </div>
-
-    <div id="telegram" class="content">
-        <p style="color: #aaa; margin-bottom: 15px;">Привяжите Telegram для получения уведомлений.</p>
-        <input type="text" placeholder="Введите ваш Telegram ID" id="tgId">
-        <button class="btn" onclick="saveTelegram()">Сохранить</button>
-        <p id="tgStatus" style="color: #2ecc71; margin-top: 15px; text-align: center; font-weight: bold;"></p>
     </div>
 </div>
 
 <script>
     let autoScanInterval = null;
 
-    function switchTab(tabId, element) {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
-        element.classList.add('active');
-        document.getElementById(tabId).classList.add('active');
-    }
-
     async function startScan(isAuto = false) {
         const loader = document.getElementById('loader');
         const results = document.getElementById('results');
+        const scannedBox = document.getElementById('scannedBox');
+        const scannedList = document.getElementById('scannedList');
         const interval = document.getElementById('timeframe').value;
-        const filter24h = document.getElementById('filter24h').value;
         
         if (!isAuto) {
             loader.style.display = 'block';
             results.innerHTML = '';
+            scannedBox.style.display = 'none';
         }
 
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 120000); 
 
         try {
-            const response = await fetch(`https://crypto-scanner-2hfm.onrender.com/api/scan?interval=${interval}&filter_24h=${filter24h}`, {
+            // Локальный сервер
+            const response = await fetch(`http://127.0.0.1:8000/api/scan?interval=${interval}`, {
                 signal: controller.signal
             });
             clearTimeout(timeoutId);
@@ -164,8 +150,25 @@
             const now = new Date();
             document.getElementById('lastUpdated').innerText = `Последнее обновление: ${now.toLocaleTimeString()}`;
 
+            // Отрисовка Радара
+            if (data.scanned && data.scanned.length > 0) {
+                scannedBox.style.display = 'block';
+                scannedList.innerHTML = data.scanned.map(s => {
+                    const color = s.change > 0 ? '#2ecc71' : '#e74c3c';
+                    const sign = s.change > 0 ? '+' : '';
+                    return `<div class="scanned-row">
+                                <span>${s.symbol}</span>
+                                <span style="color:${color}; font-weight:bold;">${sign}${s.change.toFixed(2)}%</span>
+                            </div>`;
+                }).join('');
+            } else {
+                scannedBox.style.display = 'block';
+                scannedList.innerHTML = '<span style="color:#aaa;">Нет данных</span>';
+            }
+
+            // Отрисовка сигналов
             if (data.signals.length === 0) {
-                results.innerHTML = '<p style="text-align:center; color:#aaa; margin-top:20px;">Сейчас нет подходящих сигналов. Ждем пробоев!</p>';
+                results.innerHTML = '<p style="text-align:center; color:#aaa; margin-top:20px;">Сейчас нет сигналов (нет пробоя или отскока).</p>';
                 return;
             }
 
@@ -173,24 +176,21 @@
             data.signals.forEach(sig => {
                 const card = document.createElement('div');
                 card.className = `signal-card ${sig.direction}`;
-                const timeStr = sig.time.split(' ')[1] || sig.time; 
-                
                 const changeColor = sig.change_24h > 0 ? '#2ecc71' : '#e74c3c';
                 const changeSign = sig.change_24h > 0 ? '+' : '';
-
-                // Формируем красивый список причин в виде тегов
+                
                 const reasonsHtml = sig.reasons ? sig.reasons.map(r => `<span style="display:inline-block; background:#333; padding:3px 8px; border-radius:6px; margin:2px; font-size:11px; color:#ccc;">${r}</span>`).join('') : '';
 
+                // ВЫВОДИМ НАЗВАНИЕ СТРАТЕГИИ
                 card.innerHTML = `
                     <div class="signal-info" style="flex: 1;">
                         <h3>${sig.symbol} <span style="font-size:12px; color:#aaa;">(${sig.strength})</span></h3>
-                        <p style="margin-bottom: 8px;">${sig.direction}</p>
+                        <p style="margin-bottom: 8px;">${sig.direction} <span style="color:#f7931a; font-weight:bold;">| ${sig.strategy}</span></p>
                         <div style="max-width:220px; line-height: 1.8;">${reasonsHtml}</div>
                     </div>
                     <div class="signal-price" style="padding-left: 10px;">
                         ${sig.price} USDT
-                        <span style="color: ${changeColor};">24ч: ${changeSign}${sig.change_24h}%</span>
-                        <span style="color: #666; font-size: 10px;">${timeStr}</span>
+                        <span style="color: ${changeColor}; font-size:12px;">24ч: ${changeSign}${sig.change_24h}%</span>
                     </div>
                 `;
                 results.appendChild(card);
@@ -200,7 +200,7 @@
             clearTimeout(timeoutId);
             if (!isAuto) {
                 loader.style.display = 'none';
-                results.innerHTML = '<p style="color:#e74c3c; text-align:center; margin-top:20px;">Ошибка: Сервер не отвечает. Возможно, он просыпается. Попробуйте через минуту.</p>';
+                results.innerHTML = '<p style="color:#e74c3c; text-align:center; margin-top:20px;">Ошибка: Сервер не отвечает.</p>';
             }
         }
     }
@@ -213,14 +213,6 @@
         } else {
             clearInterval(autoScanInterval);
             autoScanInterval = null;
-        }
-    }
-
-    function saveTelegram() {
-        const id = document.getElementById('tgId').value;
-        if(id) {
-            localStorage.setItem('telegram_id', id);
-            document.getElementById('tgStatus').innerText = "✅ Telegram успешно привязан!";
         }
     }
 </script>

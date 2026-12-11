@@ -60,7 +60,7 @@
         .signal-info h3 { margin: 0 0 5px 0; font-size: 18px; }
         .signal-info p { margin: 0; color: #aaa; font-size: 12px; font-weight: bold; letter-spacing: 1px;}
         
-        .signal-price { font-size: 18px; font-weight: bold; text-align: right; font-family: monospace; }
+        .signal-price { font-size: 18px; font-weight: bold; text-align: right; font-family: monospace; white-space: nowrap;}
         .signal-price span { display: block; font-size: 12px; font-weight: normal; font-family: 'Segoe UI', sans-serif; margin-top: 4px; }
         
         .loader { text-align: center; color: #f7931a; display: none; margin-top: 20px; font-weight: bold; }
@@ -178,16 +178,16 @@
                 const changeColor = sig.change_24h > 0 ? '#2ecc71' : '#e74c3c';
                 const changeSign = sig.change_24h > 0 ? '+' : '';
 
-                // Формируем красивый список причин
-                const reasonsHtml = sig.reasons ? sig.reasons.map(r => `<span style="display:inline-block; background:#333; padding:2px 6px; border-radius:4px; margin:2px; font-size:10px;">${r}</span>`).join('') : '';
-                
+                // Формируем красивый список причин в виде тегов
+                const reasonsHtml = sig.reasons ? sig.reasons.map(r => `<span style="display:inline-block; background:#333; padding:3px 8px; border-radius:6px; margin:2px; font-size:11px; color:#ccc;">${r}</span>`).join('') : '';
+
                 card.innerHTML = `
-                    <div class="signal-info">
+                    <div class="signal-info" style="flex: 1;">
                         <h3>${sig.symbol} <span style="font-size:12px; color:#aaa;">(${sig.strength})</span></h3>
-                        <p>${sig.direction}</p>
-                        <div style="margin-top:5px; max-width:200px;">${reasonsHtml}</div>
+                        <p style="margin-bottom: 8px;">${sig.direction}</p>
+                        <div style="max-width:220px; line-height: 1.8;">${reasonsHtml}</div>
                     </div>
-                    <div class="signal-price">
+                    <div class="signal-price" style="padding-left: 10px;">
                         ${sig.price} USDT
                         <span style="color: ${changeColor};">24ч: ${changeSign}${sig.change_24h}%</span>
                         <span style="color: #666; font-size: 10px;">${timeStr}</span>

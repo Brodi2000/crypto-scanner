@@ -164,7 +164,7 @@
         }
 
         try {
-            const response = await fetch(`http://127.0.0.1:8000/api/scan?interval=${interval}`);
+            const response = await fetch(`https://crypto-scanner-2hfm.onrender.com/api/scan?interval=${interval}`);
             const data = await response.json();
             
             if (!isAuto) loader.style.display = 'none';

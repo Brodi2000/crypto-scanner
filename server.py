@@ -15,6 +15,12 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 HISTORY_FILE = "history.json"
 
+# ========== НАСТРОЙКИ TELEGRAM ==========
+TELEGRAM_TOKEN = "9156066453:AAFXuWNWwnl_rZkMgDXYgvw9r8BbZ15C19E"
+TELEGRAM_CHAT_ID = "1133563108"
+sent_tg_signals = set()
+
+# ========== ИИ И ИСТОРИЯ ==========
 def load_history():
     if os.path.exists(HISTORY_FILE):
         try:
@@ -44,14 +50,14 @@ def get_ai_advice():
         except: continue
             
     advice = []
-    blocked = [] # Список заблокированных стратегий
+    blocked = []
     for key, data in stats.items():
         total = data["win"] + data["lose"]
         win_rate = (data["win"] / total) * 100 if total > 0 else 0
         
         if total >= 3 and win_rate < 55:
             advice.append(f"⛔ {key}: {win_rate:.0f}% побед. Отключено.")
-            blocked.append(key) # Блокируем!
+            blocked.append(key)
         elif total >= 3 and win_rate >= 60:
             advice.append(f"🔥 {key}: {win_rate:.0f}% побед. Отлично!")
             
@@ -59,6 +65,7 @@ def get_ai_advice():
         return {"status": "ok", "message": "🤖 Рынок стабилен, ждем идеальных точек.", "blocked": []}
     return {"status": "ok", "message": " | ".join(advice), "blocked": blocked}
 
+# ========== БИРЖА ==========
 def get_market_data():
     url = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
     try:
@@ -93,6 +100,7 @@ def get_global_trend(symbol):
         return "UP" if df.iloc[-1]["close"] > df.iloc[-1]["ema_200"] else "DOWN"
     except: return None
 
+# ========== АНАЛИЗ (ПРОФЕССИОНАЛЬНЫЙ) ==========
 def analyze_symbol(symbol, interval, blocked_list):
     try:
         url = f"https://open-api.bingx.com/openApi/swap/v3/quote/klines?symbol={symbol}&interval={interval}&limit=100"
@@ -105,10 +113,16 @@ def analyze_symbol(symbol, interval, blocked_list):
             df[col] = pd.to_numeric(df[col], errors="coerce")
         
         df["vol_ma"] = df["volume"].shift(1).rolling(20).mean()
+        
+        # RSI
         delta = df["close"].diff()
         gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
         loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
         df["rsi"] = 100 - (100 / (1 + (gain / loss)))
+        
+        # ATR (Динамический расчет волатильности)
+        df["tr"] = np.maximum(df["high"] - df["low"], np.maximum(abs(df["high"] - df["close"].shift(1)), abs(df["low"] - df["close"].shift(1))))
+        df["atr"] = df["tr"].rolling(14).mean()
         
         last = df.iloc[-1]
         prev = df.iloc[-2]
@@ -116,47 +130,78 @@ def analyze_symbol(symbol, interval, blocked_list):
         recent_high = df["high"].iloc[-10:].max()
         recent_low = df["low"].iloc[-10:].min()
         consolidation_width = (recent_high - recent_low) / recent_low
-        impulse_high = df["high"].iloc[-30:-10].max()
         
         if consolidation_width < 0.045:
             current_price = get_current_price(symbol)
             if current_price is None: current_price = last["close"]
-            flag_height = recent_high - recent_low
             
-            # ===== СТРАТЕГИЯ 1: ПРОБОЙ (Очень строгая) =====
-            # Ищем SHORT
-            if last["close"] < recent_low and last["volume"] > last["vol_ma"] * 2.0: # Объем x2.0!
-                trend = get_global_trend(symbol)
-                strat_name = f"Пробой Флага ({interval}) [SHORT]"
-                if strat_name not in blocked_list and trend == "DOWN" and 40 <= last["rsi"] <= 65:
-                    return {"symbol": symbol, "price": current_price, "direction": "SHORT", "strength": "HIGH", "time": str(last["time"]), "strategy": "Пробой Флага", "reasons": ["Пробой вниз", "Объем x2", "Тренд вниз"], "stop_loss": round(recent_high * 1.005, 6), "take_profit": round(current_price - flag_height, 6), "interval": interval}
-                
-            # Ищем LONG
-            if impulse_high > recent_high and last["close"] > recent_high and last["volume"] > last["vol_ma"] * 2.0: # Объем x2.0!
-                trend = get_global_trend(symbol)
-                strat_name = f"Пробой Флага ({interval}) [LONG]"
-                if strat_name not in blocked_list and trend == "UP" and 45 <= last["rsi"] <= 65: # RSI строго 45-65
-                    return {"symbol": symbol, "price": current_price, "direction": "LONG", "strength": "HIGH", "time": str(last["time"]), "strategy": "Пробой Флага", "reasons": ["Пробой вверх", "Объем x2", "Тренд вверх"], "stop_loss": round(recent_low * 0.995, 6), "take_profit": round(current_price + flag_height, 6), "interval": interval}
+            atr_value = last["atr"]
+            if atr_value == 0 or pd.isna(atr_value): return None
+            
+            # ===== ЛОГИКА "УМНОГО ТРЕЙДЕРА" =====
+            confidence = 50 # Базовый уровень уверенности
+            
+            # 1. Проверка тренда (дает +20% к уверенности)
+            trend = get_global_trend(symbol)
+            
+            # 2. Проверка объема (дает +15% к уверенности)
+            volume_boost = last["volume"] > last["vol_ma"] * 2.0
+            
+            # --- СЦЕНАРИЙ LONG ---
+            # Пробой вверх ИЛИ Отскок от пола
+            is_long_breakout = last["close"] > recent_high
+            is_long_bounce = prev["low"] <= recent_low * 1.005 and last["close"] > last["open"]
+            
+            if (is_long_breakout or is_long_bounce):
+                if trend == "UP" and 45 <= last["rsi"] <= 65:
+                    if is_long_breakout: confidence += 20
+                    if is_long_bounce: confidence += 15
+                    if volume_boost: confidence += 15
+                    
+                    # SMC фильтр: если у свечи длинный хвост снизу (отвержение цены) - это плюс
+                    lower_wick = min(last["open"], last["close"]) - last["low"]
+                    body = abs(last["close"] - last["open"])
+                    if lower_wick > body: confidence += 10
 
-            # ===== СТРАТЕГИЯ 2: ОТСКОК (Строгая) =====
-            # LONG
-            if prev["low"] <= recent_low * 1.005 and last["close"] > last["open"] and last["close"] > prev["high"]:
-                trend = get_global_trend(symbol)
-                strat_name = f"Отскок от пола ({interval}) [LONG]"
-                if strat_name not in blocked_list and trend == "UP" and 45 <= last["rsi"] <= 65:
-                    return {"symbol": symbol, "price": current_price, "direction": "LONG", "strength": "MEDIUM", "time": str(last["time"]), "strategy": "Отскок от пола", "reasons": [f"RSI {last['rsi']:.0f}", "Тренд вверх"], "stop_loss": round(recent_low * 0.995, 6), "take_profit": round(recent_high * 0.995, 6), "interval": interval}
+                    # Если уверенность высокая - выдаем сигнал
+                    if confidence >= 70:
+                        # Умный Stop Loss и Take Profit на основе ATR!
+                        sl = current_price - (atr_value * 1.5) # Стоп на 1.5 ATR
+                        tp = current_price + (atr_value * 3.0) # Тейк на 3 ATR (Риск/Прибыль 1:2)
+                        
+                        strat_name = f"Пробой Флага ({interval}) [LONG]" if is_long_breakout else f"Отскок от пола ({interval}) [LONG]"
+                        if strat_name not in blocked_list:
+                            return {"symbol": symbol, "price": current_price, "direction": "LONG", "strength": f"{confidence}%", "time": str(last["time"]), "strategy": "Профи-вход (LONG)", "reasons": [f"RSI {last['rsi']:.0f}", f"Тренд UP"], "stop_loss": round(sl, 6), "take_profit": round(tp, 6), "interval": interval}
+
+            # --- СЦЕНАРИЙ SHORT ---
+            # Пробой вниз ИЛИ Отскок от потолка
+            is_short_breakout = last["close"] < recent_low
+            is_short_bounce = prev["high"] >= recent_high * 0.995 and last["close"] < last["open"]
             
-            # SHORT
-            if prev["high"] >= recent_high * 0.995 and last["close"] < last["open"] and last["close"] < prev["low"]:
-                trend = get_global_trend(symbol)
-                strat_name = f"Отскок от потолка ({interval}) [SHORT]"
-                if strat_name not in blocked_list and trend == "DOWN" and 35 <= last["rsi"] <= 55:
-                    return {"symbol": symbol, "price": current_price, "direction": "SHORT", "strength": "MEDIUM", "time": str(last["time"]), "strategy": "Отскок от потолка", "reasons": [f"RSI {last['rsi']:.0f}", "Тренд вниз"], "stop_loss": round(recent_high * 1.005, 6), "take_profit": round(recent_low * 1.005, 6), "interval": interval}
+            if (is_short_breakout or is_short_bounce):
+                if trend == "DOWN" and 35 <= last["rsi"] <= 55:
+                    if is_short_breakout: confidence += 20
+                    if is_short_bounce: confidence += 15
+                    if volume_boost: confidence += 15
+                    
+                    # SMC фильтр: если у свечи длинный хвост сверху (отвержение цены) - это плюс
+                    upper_wick = last["high"] - max(last["open"], last["close"])
+                    body = abs(last["close"] - last["open"])
+                    if upper_wick > body: confidence += 10
+
+                    if confidence >= 70:
+                        sl = current_price + (atr_value * 1.5) 
+                        tp = current_price - (atr_value * 3.0) 
+                        
+                        strat_name = f"Пробой Флага ({interval}) [SHORT]" if is_short_breakout else f"Отскок от потолка ({interval}) [SHORT]"
+                        if strat_name not in blocked_list:
+                            return {"symbol": symbol, "price": current_price, "direction": "SHORT", "strength": f"{confidence}%", "time": str(last["time"]), "strategy": "Профи-вход (SHORT)", "reasons": [f"RSI {last['rsi']:.0f}", f"Тренд DOWN"], "stop_loss": round(sl, 6), "take_profit": round(tp, 6), "interval": interval}
 
         return None
-    except Exception:
+    except Exception as e:
         return None
 
+# ========== СКАНИРОВАНИЕ ==========
 @app.get("/api/scan")
 def scan_market(interval: str = "1h", filter_24h: str = "all"):
     signals = []
@@ -176,6 +221,28 @@ def scan_market(interval: str = "1h", filter_24h: str = "all"):
         if res:
             res["change_24h"] = round(item["change"], 2)
             signals.append(res)
+            
+            # ===== ОТПРАВКА В TELEGRAM (только для профи-сигналов) =====
+            signal_id = f"{res['symbol']}_{res['direction']}_{res['time']}"
+            if signal_id not in sent_tg_signals:
+                sent_tg_signals.add(signal_id)
+                try:
+                    msg = (
+                        f"🏆 <b>ПРОФИ-СИГНАЛ! ({res['strength']})</b>\n\n"
+                        f"💰 Монета: <b>{res['symbol']}</b>\n"
+                        f"📈 Направление: <b>{res['direction']}</b>\n"
+                        f"💵 Цена входа: {res['price']} USDT\n"
+                        f"🎯 TP: {res['take_profit']} | 🛑 SL: {res['stop_loss']}\n"
+                        f"📊 Причина: {', '.join(res['reasons'])}"
+                    )
+                    requests.post(
+                        f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
+                        json={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"},
+                        timeout=5
+                    )
+                except Exception as e:
+                    print("Ошибка Telegram:", e)
+                    
         time.sleep(0.1)
         
     return {"status": "ok", "signals": signals, "scanned": top_5_scanned, "ai_advice": ai_data}

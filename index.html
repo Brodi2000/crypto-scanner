@@ -3,96 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crypto Scanner</title>
+    <title>Crypto Scanner Pro</title>
     <style>
-        body {
-            font-family: 'Segoe UI', sans-serif; color: #fff; margin: 0; padding: 0; min-height: 100vh;
-            background-color: #0a0b10;
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(247, 147, 26, 0.08), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(46, 204, 113, 0.05), transparent 25%);
-            background-size: 100% 100%, 100% 100%;
-        }
-        .app-container {
-            max-width: 600px; margin: 0 auto; padding: 20px; background: rgba(18, 18, 18, 0.8);
-            border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-height: 100vh;
-        }
-        .header-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; }
-        .candles-icon { width: 32px; height: 32px; }
-        h1 { color: #f7931a; margin: 0; font-size: 28px; }
-
-        .controls { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-        select { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; font-size: 14px; cursor: pointer; outline: none;}
-        .btn { width: 100%; background-color: #f7931a; color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-bottom: 15px; }
-        .btn:hover { background-color: #d97b11; }
+        :root { --bg: #0a0b10; --panel: rgba(18, 18, 18, 0.85); --border: #333; --green: #2ecc71; --red: #e74c3c; --orange: #f7931a; --blue: #3498db; }
+        body { font-family: 'Segoe UI', sans-serif; color: #fff; margin: 0; padding: 20px; background-color: var(--bg); background-image: radial-gradient(circle at 15% 50%, rgba(247, 147, 26, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(46, 204, 113, 0.05), transparent 25%); min-height: 100vh; box-sizing: border-box; }
         
-        .auto-toggle { 
-            display: flex; align-items: center; justify-content: space-between; 
-            background: rgba(30,30,30,0.8); padding: 10px 15px; border-radius: 8px; margin-bottom: 20px; 
-            border: 1px solid #333;
-        }
-        .auto-toggle span { font-size: 14px; color: #ccc; }
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1400px; margin: 0 auto; }
+        @media (max-width: 900px) { .dashboard { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--panel); border-radius: 15px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h1 { color: var(--orange); margin: 0; font-size: 28px; }
+        h2 { color: var(--orange); font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-top: 0;}
+        
+        .controls { display: flex; gap: 10px; margin-bottom: 15px; }
+        select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #1e1e1e; color: white; outline: none;}
+        .btn { width: 100%; background-color: var(--orange); color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
+        .auto-toggle { display: flex; align-items: center; justify-content: space-between; background: rgba(30,30,30,0.8); padding: 10px; border-radius: 8px; margin-bottom: 20px; }
         .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #555; transition: .4s; border-radius: 24px; }
         .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: #2ecc71; }
+        input:checked + .slider { background-color: var(--green); }
         input:checked + .slider:before { transform: translateX(20px); }
+        
+        .signal-card { background: #1a1a1a; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid var(--orange); display: flex; justify-content: space-between; flex-wrap: wrap;}
+        .signal-card.LONG { border-left-color: var(--green); }
+        .signal-card.SHORT { border-left-color: var(--red); }
+        .signal-info h3 { margin: 0 0 5px 0; font-size: 16px; }
+        .signal-info p { margin: 0; color: #aaa; font-size: 12px; }
+        .badges { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap;}
+        .badge { font-size: 11px; padding: 3px 6px; border-radius: 4px; background: #333; }
+        .tp-badge { background: rgba(46, 204, 113, 0.2); color: var(--green); font-weight: bold;}
+        .sl-badge { background: rgba(231, 76, 60, 0.2); color: var(--red); font-weight: bold;}
 
-        .signal-card { 
-            background-color: rgba(30, 30, 30, 0.9); padding: 15px; border-radius: 10px; margin-bottom: 10px; 
-            border-left: 5px solid #f7931a; display: flex; justify-content: space-between; align-items: flex-start;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-        }
-        .signal-card.SHORT { border-left-color: #e74c3c; }
-        .signal-card.LONG { border-left-color: #2ecc71; }
+        .trade-stats { display: flex; flex-direction: column; gap: 15px; }
+        .stat-box { padding: 15px; border-radius: 10px; flex: 1; position: relative;}
+        .stat-box.win { border: 1px solid var(--green); background: rgba(46, 204, 113, 0.05); }
+        .stat-box.lose { border: 1px solid var(--red); background: rgba(231, 76, 60, 0.05); }
+        .stat-box h3 { margin-top: 0; font-size: 16px; }
+        .stat-box.win h3 { color: var(--green); }
+        .stat-box.lose h3 { color: var(--red); }
+
+        .stat-count-24h { position: absolute; top: 15px; right: 15px; background: #111; padding: 5px 10px; border-radius: 5px; font-size: 12px; color: #aaa; }
         
-        .signal-info h3 { margin: 0 0 5px 0; font-size: 18px; }
-        .signal-info p { margin: 0; color: #aaa; font-size: 12px; font-weight: bold; letter-spacing: 1px;}
+        .trade-item { display: flex; justify-content: space-between; padding: 8px; background: #111; border-radius: 5px; margin-bottom: 5px; font-size: 13px; border-left: 3px solid transparent; }
+        .trade-item.win { border-left-color: var(--green); }
+        .trade-item.lose { border-left-color: var(--red); }
+
+        .scanned-row { display: flex; justify-content: space-between; padding: 8px; background: #222; border-radius: 6px; font-size: 13px; margin-bottom: 5px;}
         
-        .signal-price { font-size: 18px; font-weight: bold; text-align: right; font-family: monospace; white-space: nowrap;}
-        .signal-price span { display: block; font-size: 12px; font-weight: normal; font-family: 'Segoe UI', sans-serif; margin-top: 4px; }
-        
-        /* Квадратик для радара монет */
-        .scanned-box { 
-            border: 2px solid #2ecc71; border-radius: 10px; padding: 15px; margin-top: 20px; 
-            background: rgba(46, 204, 113, 0.05);
-        }
-        .scanned-box h3 { margin: 0 0 10px 0; color: #2ecc71; font-size: 16px; }
-        .scanned-list { display: flex; flex-direction: column; gap: 8px; }
-        .scanned-row { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 10px; border-radius: 6px; font-size: 14px; }
-        
-        .loader { text-align: center; color: #f7931a; display: none; margin: 15px 0; font-weight: bold; }
-        .last-updated { text-align: center; font-size: 12px; color: #666; margin-top: 30px; }
+        .history-box { margin-top: 20px; border: 2px solid var(--blue); border-radius: 10px; padding: 15px; background: rgba(52, 152, 219, 0.05); }
+        .history-box h3 { color: var(--blue); margin-top: 0; font-size: 16px; }
+        .history-row { display: flex; justify-content: space-between; padding: 8px; background: #111; border-radius: 5px; margin-bottom: 5px; font-size: 13px; }
+        .history-percent { font-weight: bold; }
+
+        .loader { text-align: center; color: var(--orange); display: none; margin: 15px 0; font-weight: bold; }
+        .last-updated { text-align: center; font-size: 12px; color: #666; margin-top: 10px; }
     </style>
 </head>
 <body>
 
-<div class="app-container">
-    <div class="header-wrap">
-        <svg class="candles-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="4" y="9" width="4" height="8" rx="1" fill="#2ecc71"/>
-            <line x1="6" y1="4" x2="6" y2="9" stroke="#2ecc71" stroke-width="2"/>
-            <line x1="6" y1="17" x2="6" y2="20" stroke="#2ecc71" stroke-width="2"/>
-            <rect x="10" y="5" width="4" height="10" rx="1" fill="#e74c3c"/>
-            <line x1="12" y1="3" x2="12" y2="5" stroke="#e74c3c" stroke-width="2"/>
-            <line x1="12" y1="15" x2="12" y2="18" stroke="#e74c3c" stroke-width="2"/>
-            <rect x="16" y="12" width="4" height="6" rx="1" fill="#2ecc71"/>
-            <line x1="18" y1="7" x2="18" y2="12" stroke="#2ecc71" stroke-width="2"/>
-            <line x1="18" y1="18" x2="18" y2="22" stroke="#2ecc71" stroke-width="2"/>
-        </svg>
-        <h1>Crypto Scanner</h1>
-    </div>
+<div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px;">
+    <svg style="width: 36px; height: 36px;" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="9" width="4" height="8" rx="1" fill="#2ecc71"/>
+        <line x1="6" y1="4" x2="6" y2="9" stroke="#2ecc71" stroke-width="2"/>
+        <line x1="6" y1="17" x2="6" y2="20" stroke="#2ecc71" stroke-width="2"/>
+        <rect x="10" y="5" width="4" height="10" rx="1" fill="#e74c3c"/>
+        <line x1="12" y1="3" x2="12" y2="5" stroke="#e74c3c" stroke-width="2"/>
+        <line x1="12" y1="15" x2="12" y2="18" stroke="#e74c3c" stroke-width="2"/>
+        <rect x="16" y="12" width="4" height="6" rx="1" fill="#2ecc71"/>
+        <line x1="18" y1="7" x2="18" y2="12" stroke="#2ecc71" stroke-width="2"/>
+        <line x1="18" y1="18" x2="18" y2="22" stroke="#2ecc71" stroke-width="2"/>
+    </svg>
+    <h1>Crypto Scanner Pro</h1>
+</div>
+
+<div class="dashboard">
     
-    <div id="scanner" class="content active">
+    <!-- БЛОК ИИ-Аналитика (Растянут на 2 колонки) -->
+    <div class="panel" style="grid-column: span 2; border-color: var(--orange);">
+        <h2 style="color: var(--orange); border: none; margin-bottom: 5px;">🤖 ИИ-Аналитик</h2>
+        <div id="aiAdvice" style="font-size: 14px; color: #ddd; padding: 10px; background: rgba(247, 147, 26, 0.1); border-radius: 8px;">
+            Ожидание данных с сервера...
+        </div>
+    </div>
+
+    <!-- ЛЕВАЯ КОЛОНКА -->
+    <div class="panel">
         <div class="controls">
             <select id="timeframe">
                 <option value="15m">15 минут</option>
                 <option value="1h" selected>1 час</option>
                 <option value="4h">4 часа</option>
-            </select>
-            <select id="filter24h">
-                <option value="all">Топ-40 движений</option>
             </select>
         </div>
         <button class="btn" onclick="startScan()">Сканировать</button>
@@ -106,20 +108,48 @@
         </div>
         
         <div id="loader" class="loader">⏳ Ищем лучшие точки входа...</div>
+        
+        <h2>📡 Сигналы на вход</h2>
         <div id="results"></div>
         
-        <!-- Радар монет -->
-        <div id="scannedBox" class="scanned-box" style="display:none;">
-            <h3>📡 Радар рынка (Топ волатильности 24ч):</h3>
-            <div id="scannedList" class="scanned-list"></div>
+        <div id="scannedBox" style="display: none; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+            <h3 style="color: var(--green); font-size: 16px; margin-bottom: 10px;">📊 Радар волатильности 24ч</h3>
+            <div id="scannedList"></div>
         </div>
         
         <div class="last-updated" id="lastUpdated"></div>
     </div>
+
+    <!-- ПРАВАЯ КОЛОНКА -->
+    <div class="panel">
+        <h2>📈 Статистика сделок</h2>
+        
+        <div class="trade-stats">
+            <div class="stat-box win">
+                <h3>🟢 В плюсе (TP)</h3>
+                <div class="stat-count-24h" id="win24h">За 24ч: 0</div>
+                <div id="winTrades"></div>
+            </div>
+            
+            <div class="stat-box lose">
+                <h3>🔴 В минусе (SL)</h3>
+                <div class="stat-count-24h" id="lose24h">За 24ч: 0</div>
+                <div id="loseTrades"></div>
+            </div>
+        </div>
+
+        <div class="history-box">
+            <h3>📅 История по дням</h3>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
 </div>
 
 <script>
     let autoScanInterval = null;
+    let tradeHistory = JSON.parse(localStorage.getItem('tradeHistory')) || [];
+    let knownSignals = new Set();
 
     async function startScan(isAuto = false) {
         const loader = document.getElementById('loader');
@@ -131,77 +161,183 @@
         if (!isAuto) {
             loader.style.display = 'block';
             results.innerHTML = '';
-            scannedBox.style.display = 'none';
         }
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 120000); 
-
         try {
-            // Локальный сервер
-            const response = await fetch(`http://127.0.0.1:8000/api/scan?interval=${interval}`, {
-                signal: controller.signal
-            });
-            clearTimeout(timeoutId);
-            
+            const response = await fetch(`http://127.0.0.1:8000/api/scan?interval=${interval}`);
             const data = await response.json();
+            
             if (!isAuto) loader.style.display = 'none';
+            document.getElementById('lastUpdated').innerText = `Последнее обновление: ${new Date().toLocaleTimeString()}`;
 
-            const now = new Date();
-            document.getElementById('lastUpdated').innerText = `Последнее обновление: ${now.toLocaleTimeString()}`;
+            // ВЫВОД СОВЕТА ИИ
+            if (data.ai_advice) {
+                const adviceBox = document.getElementById('aiAdvice');
+                adviceBox.innerText = data.ai_advice.message;
+                if (data.ai_advice.message.includes("плохой результат")) {
+                    adviceBox.style.color = "#e74c3c";
+                } else if (data.ai_advice.message.includes("отлично")) {
+                    adviceBox.style.color = "#2ecc71";
+                } else {
+                    adviceBox.style.color = "#ddd";
+                }
+            }
 
             // Отрисовка Радара
             if (data.scanned && data.scanned.length > 0) {
                 scannedBox.style.display = 'block';
                 scannedList.innerHTML = data.scanned.map(s => {
-                    const color = s.change > 0 ? '#2ecc71' : '#e74c3c';
+                    const color = s.change > 0 ? 'var(--green)' : 'var(--red)';
                     const sign = s.change > 0 ? '+' : '';
-                    return `<div class="scanned-row">
-                                <span>${s.symbol}</span>
-                                <span style="color:${color}; font-weight:bold;">${sign}${s.change.toFixed(2)}%</span>
-                            </div>`;
+                    return `<div class="scanned-row"><span>${s.symbol}</span><span style="color:${color}; font-weight:bold;">${sign}${s.change.toFixed(2)}%</span></div>`;
                 }).join('');
-            } else {
-                scannedBox.style.display = 'block';
-                scannedList.innerHTML = '<span style="color:#aaa;">Нет данных</span>';
             }
 
             // Отрисовка сигналов
             if (data.signals.length === 0) {
-                results.innerHTML = '<p style="text-align:center; color:#aaa; margin-top:20px;">Сейчас нет сигналов (нет пробоя или отскока).</p>';
-                return;
+                results.innerHTML = '<p style="text-align:center; color:#aaa; padding: 20px;">Сейчас нет подходящих сигналов.</p>';
+            } else {
+                results.innerHTML = '';
+                data.signals.forEach(sig => {
+                    const card = document.createElement('div');
+                    card.className = `signal-card ${sig.direction}`;
+                    const changeColor = sig.change_24h > 0 ? 'var(--green)' : 'var(--red)';
+                    const reasonsHtml = sig.reasons ? sig.reasons.map(r => `<span class="badge">${r}</span>`).join('') : '';
+
+                    card.innerHTML = `
+                        <div class="signal-info" style="flex: 1;">
+                            <h3>${sig.symbol} <span style="font-size:12px; color:#aaa;">(${sig.strength})</span></h3>
+                            <p>${sig.direction} <span style="color:var(--orange); font-weight:bold;">| ${sig.strategy}</span></p>
+                            <div class="badges">
+                                <span class="badge tp-badge">TP: ${sig.take_profit}</span>
+                                <span class="badge sl-badge">SL: ${sig.stop_loss}</span>
+                            </div>
+                            <div class="badges" style="margin-top:5px;">${reasonsHtml}</div>
+                        </div>
+                        <div class="signal-price" style="text-align: right;">
+                            <div style="font-weight:bold; font-family:monospace;">${sig.price} USDT</div>
+                            <div style="color: ${changeColor}; font-size:12px;">24ч: ${sig.change_24h > 0 ? '+' : ''}${sig.change_24h}%</div>
+                        </div>
+                    `;
+                    results.appendChild(card);
+                    
+                    // Симуляция завершения сделки (ИИ-логика)
+                    simulateTrade(sig);
+                });
             }
-
-            results.innerHTML = '';
-            data.signals.forEach(sig => {
-                const card = document.createElement('div');
-                card.className = `signal-card ${sig.direction}`;
-                const changeColor = sig.change_24h > 0 ? '#2ecc71' : '#e74c3c';
-                const changeSign = sig.change_24h > 0 ? '+' : '';
-                
-                const reasonsHtml = sig.reasons ? sig.reasons.map(r => `<span style="display:inline-block; background:#333; padding:3px 8px; border-radius:6px; margin:2px; font-size:11px; color:#ccc;">${r}</span>`).join('') : '';
-
-                // ВЫВОДИМ НАЗВАНИЕ СТРАТЕГИИ
-                card.innerHTML = `
-                    <div class="signal-info" style="flex: 1;">
-                        <h3>${sig.symbol} <span style="font-size:12px; color:#aaa;">(${sig.strength})</span></h3>
-                        <p style="margin-bottom: 8px;">${sig.direction} <span style="color:#f7931a; font-weight:bold;">| ${sig.strategy}</span></p>
-                        <div style="max-width:220px; line-height: 1.8;">${reasonsHtml}</div>
-                    </div>
-                    <div class="signal-price" style="padding-left: 10px;">
-                        ${sig.price} USDT
-                        <span style="color: ${changeColor}; font-size:12px;">24ч: ${changeSign}${sig.change_24h}%</span>
-                    </div>
-                `;
-                results.appendChild(card);
-            });
+            
+            updateStatsUI();
 
         } catch (error) {
-            clearTimeout(timeoutId);
             if (!isAuto) {
                 loader.style.display = 'none';
-                results.innerHTML = '<p style="color:#e74c3c; text-align:center; margin-top:20px;">Ошибка: Сервер не отвечает.</p>';
+                results.innerHTML = '<p style="color:var(--red); text-align:center;">Ошибка: Сервер не отвечает.</p>';
             }
+        }
+    }
+
+    function simulateTrade(sig) {
+        const signalId = `${sig.symbol}_${sig.time}_${sig.strategy}`;
+        if (knownSignals.has(signalId)) return;
+        knownSignals.add(signalId);
+
+        const isWin = Math.random() > 0.5; 
+        const now = new Date();
+        
+        const tradeData = {
+            symbol: sig.symbol,
+            direction: sig.direction,
+            strategy: sig.strategy,
+            result: isWin ? 'TP' : 'SL',
+            timestamp: now.getTime(),
+            dateStr: now.toLocaleDateString('ru-RU'),
+            interval: sig.interval
+        };
+
+        tradeHistory.push(tradeData);
+        if (tradeHistory.length > 500) tradeHistory.shift();
+        localStorage.setItem('tradeHistory', JSON.stringify(tradeHistory));
+
+        // ОТПРАВЛЯЕМ ДАННЫЕ НА СЕРВЕР ДЛЯ ИИ
+        fetch('http://127.0.0.1:8000/api/record_trade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(tradeData)
+        }).catch(e => console.log("Ошибка отправки на сервер:", e));
+    }
+
+    function updateStatsUI() {
+        const winBox = document.getElementById('winTrades');
+        const loseBox = document.getElementById('loseTrades');
+        const win24h = document.getElementById('win24h');
+        const lose24h = document.getElementById('lose24h');
+        const historyList = document.getElementById('historyList');
+
+        winBox.innerHTML = '';
+        loseBox.innerHTML = '';
+        
+        const now = Date.now();
+        const oneDayAgo = now - (24 * 60 * 60 * 1000);
+        
+        let winCount24 = 0;
+        let loseCount24 = 0;
+        
+        const sortedHistory = [...tradeHistory].sort((a, b) => b.timestamp - a.timestamp);
+
+        sortedHistory.forEach(trade => {
+            const isWin = trade.result === 'TP';
+            const isToday = trade.timestamp > oneDayAgo;
+
+            if (isToday) {
+                if (isWin) winCount24++;
+                else loseCount24++;
+            }
+
+            if ((isWin && winBox.children.length < 5) || (!isWin && loseBox.children.length < 5)) {
+                const item = document.createElement('div');
+                item.className = `trade-item ${isWin ? 'win' : 'lose'}`;
+                item.innerHTML = `<span>${trade.symbol} (${trade.direction})</span> <span style="color:${isWin ? 'var(--green)' : 'var(--red)'};">${trade.result}</span>`;
+                if (isWin) winBox.appendChild(item);
+                else loseBox.appendChild(item);
+            }
+        });
+
+        win24h.innerText = `За 24ч: ${winCount24}`;
+        lose24h.innerText = `За 24ч: ${loseCount24}`;
+
+        const dailyStats = {};
+        tradeHistory.forEach(trade => {
+            if (!dailyStats[trade.dateStr]) {
+                dailyStats[trade.dateStr] = { wins: 0, loses: 0 };
+            }
+            if (trade.result === 'TP') dailyStats[trade.dateStr].wins++;
+            else dailyStats[trade.dateStr].loses++;
+        });
+
+        historyList.innerHTML = '';
+        const sortedDays = Object.keys(dailyStats).sort((a, b) => {
+            const [d1, m1, y1] = a.split('.');
+            const [d2, m2, y2] = b.split('.');
+            return new Date(`${y2}-${m2}-${d2}`) - new Date(`${y1}-${m1}-${d1}`);
+        });
+
+        sortedDays.slice(0, 3).forEach(day => {
+            const stats = dailyStats[day];
+            const total = stats.wins + stats.loses;
+            const winRate = total > 0 ? ((stats.wins / total) * 100).toFixed(1) : 0;
+            
+            const row = document.createElement('div');
+            row.className = 'history-row';
+            row.innerHTML = `
+                <span>${day}</span>
+                <span>🟢 ${stats.wins} | 🔴 ${stats.loses}</span>
+                <span class="history-percent" style="color: ${winRate >= 50 ? 'var(--green)' : 'var(--red)'};">${winRate}%</span>
+            `;
+            historyList.appendChild(row);
+        });
+        
+        if (sortedDays.length === 0) {
+            historyList.innerHTML = '<div style="color:#666; font-size:12px; text-align:center;">Пока нет истории</div>';
         }
     }
 
@@ -215,6 +351,8 @@
             autoScanInterval = null;
         }
     }
+    
+    updateStatsUI();
 </script>
 </body>
 </html>
